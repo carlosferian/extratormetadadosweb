@@ -1,3 +1,6 @@
 node_modules/
 .clasprc.json
 .env
+config.json
+metadata.json
+metadata.csv

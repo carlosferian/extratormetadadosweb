@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Extrator Dublin Core Local & Offline</title>
+  <!-- Google Fonts Outfit & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="theme-deep-blue">
+  <div class="app-container">
+    
+    <!-- Top Header -->
+    <header class="main-header">
+      <div class="logo-area">
+        <span class="logo-icon">🤖</span>
+        <div class="logo-text">
+          <h1>Extrator Dublin Core</h1>
+          <p>Tribunal Regional Eleitoral do Paraná | Versão Local Offline</p>
+        </div>
+      </div>
+      
+      <div class="header-actions">
+        <!-- Theme Selector Toggle -->
+        <div class="theme-selector">
+          <button id="btnThemeLight" class="theme-btn" title="Tema Claro">☀️</button>
+          <button id="btnThemeDark" class="theme-btn" title="Tema Escuro">🌙</button>
+          <button id="btnThemeBlue" class="theme-btn active" title="Tema Deep Blue">🌌</button>
+        </div>
+        <div class="ollama-status-badge inactive" id="ollamaStatus">
+          <span class="status-dot"></span>
+          <span class="status-label">Ollama Offline</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="main-layout">
+      <!-- Left Panel: Control Area & Active Files -->
+      <main class="content-area">
+        
+        <!-- Target Directory Picker -->
+        <section class="card path-card glass">
+          <div class="card-header">
+            <h3>📂 Pasta de Origem do Lote</h3>
+            <span class="card-subtitle">Insira o caminho da pasta local no seu computador</span>
+          </div>
+          <div class="path-input-group">
+            <input type="text" id="folderPath" placeholder="Ex: E:\cursos\documentos ou C:\Preservacao\Lote_01" aria-label="Caminho do diretório local">
+            <button id="btnConnect" class="btn btn-primary">⚡ Conectar Pasta</button>
+          </div>
+          <p class="hint-text">O sistema buscará arquivos recursivamente nesta pasta e criará um banco local `metadata.json` nela.</p>
+        </section>
+
+        <!-- Stepper (Progresso Ativo) -->
+        <section class="card stepper-card glass" id="stepperCard" style="display: none;">
+          <div class="stepper">
+            <div class="step-node" id="step1">
+              <div class="step-circle">1</div>
+              <span class="step-label">Lendo Arquivo</span>
+            </div>
+            <div class="step-node" id="step2">
+              <div class="step-circle">2</div>
+              <span class="step-label">OCR Local</span>
+            </div>
+            <div class="step-node" id="step3">
+              <div class="step-circle">3</div>
+              <span class="step-label">Consulta IA</span>
+            </div>
+            <div class="step-node" id="step4">
+              <div class="step-circle">4</div>
+              <span class="step-label">Salvo</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Active File Card -->
+        <section class="card active-file-card glass" id="activeCard" style="display: none;">
+          <div class="active-card-content">
+            <div class="active-icon" id="activeIcon">📄</div>
+            <div class="active-info">
+              <h4 id="activeName">nome_do_arquivo.pdf</h4>
+              <p id="activeStatus">Analisando conteúdo...</p>
+            </div>
+          </div>
+          <!-- Progress bar -->
+          <div class="progress-container">
+            <div class="progress-bar-bg">
+              <div class="progress-bar-fill" id="progressFill"></div>
+            </div>
+            <span class="progress-percentage" id="progressPercent">0%</span>
+          </div>
+        </section>
+
+        <!-- Dashboard Stats Grid -->
+        <section class="stats-grid">
+          <div class="stat-card glass">
+            <span class="stat-icon">📂</span>
+            <div class="stat-details">
+              <span class="stat-val" id="statTotal">0</span>
+              <span class="stat-label">Arquivos Mapeados</span>
+            </div>
+          </div>
+          <div class="stat-card glass success">
+            <span class="stat-icon">✓</span>
+            <div class="stat-details">
+              <span class="stat-val" id="statProcessed">0</span>
+              <span class="stat-label">Processados</span>
+            </div>
+          </div>
+          <div class="stat-card glass warning">
+            <span class="stat-icon">⏭</span>
+            <div class="stat-details">
+              <span class="stat-val" id="statSkipped">0</span>
+              <span class="stat-label">Ignorados / Falhas</span>
+            </div>
+          </div>
+          <div class="stat-card glass info">
+            <span class="stat-icon">⏱</span>
+            <div class="stat-details">
+              <span class="stat-val" id="statTime">~--:--</span>
+              <span class="stat-label">Tempo Restante</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Terminal Logs Panel (Collapsible) -->
+        <section class="card log-card glass">
+          <div class="log-header" id="btnToggleLog">
+            <h3>💻 Console de Execução (Ollama & OCR)</h3>
+            <span class="log-toggle-icon">▼</span>
+          </div>
+          <div class="log-body" id="logBody">
+            <div class="log-area" id="logArea">
+              <div class="log-entry system">🔌 Conecte uma pasta acima para iniciar a listagem offline...</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Main Datatable Controls & Table -->
+        <section class="card table-card glass">
+          <div class="table-toolbar">
+            <div class="toolbar-left">
+              <div class="search-box">
+                <span class="search-icon">🔍</span>
+                <input type="text" id="tableSearch" placeholder="Filtrar arquivos por nome ou metadados...">
+              </div>
+              <select id="statusFilter" class="select-filter">
+                <option value="todos">Todos os Status</option>
+                <option value="Pendente">Pendentes</option>
+                <option value="Concluído">Concluídos</option>
+                <option value="Ignorado">Ignorados/Erro</option>
+              </select>
+            </div>
+            
+            <div class="toolbar-right">
+              <button id="btnBulkSim" class="btn btn-sec-green" disabled>👍 Sim (Lote)</button>
+              <button id="btnBulkNao" class="btn btn-sec-red" disabled>👎 Não (Lote)</button>
+            </div>
+          </div>
+
+          <div class="table-container">
+            <table class="data-table" id="dataTable">
+              <thead>
+                <tr>
+                  <th width="40"><input type="checkbox" id="selectAllCheckbox"></th>
+                  <th width="100">Repositório</th>
+                  <th>Caminho do Arquivo (Local)</th>
+                  <th width="120">Status</th>
+                  <th>Título Extraído (Dublin Core)</th>
+                  <th width="120">Data</th>
+                </tr>
+              </thead>
+              <tbody id="tableBody">
+                <tr>
+                  <td colspan="6" class="no-data-msg">Nenhuma pasta conectada. Insira um caminho local no painel superior.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="table-footer">
+            <span id="selectionStatus">0 arquivo(s) selecionado(s) de 0 total.</span>
+            <div class="table-actions-group">
+              <label class="force-reprocess-label">
+                <input type="checkbox" id="chkForce"> Reprocessar tudo (Forçar IA)
+              </label>
+            </div>
+          </div>
+        </section>
+
+      </main>
+
+      <!-- Right Panel: Configurations & Actions -->
+      <aside class="sidebar-area">
+        
+        <!-- AI Engine Configuration Card -->
+        <section class="card config-card glass">
+          <div class="card-header">
+            <h3>⚙️ Motor de IA Local</h3>
+          </div>
+          
+          <div class="form-group">
+            <label for="ollamaUrl">Endereço do Ollama</label>
+            <input type="text" id="ollamaUrl" value="http://localhost:11434">
+          </div>
+
+          <div class="form-group">
+            <label for="ollamaModel">Modelo de IA</label>
+            <select id="ollamaModel">
+              <option value="llava">Aguardando conexão com Ollama...</option>
+            </select>
+            <p class="field-hint">Carregado dinamicamente das tags locais do seu Ollama.</p>
+          </div>
+
+          <div class="model-info-alert" id="modelVisionAlert" style="display: none;">
+            <span class="alert-icon">🖼️</span>
+            <div class="alert-text">
+              <strong>Modelo Multimodal!</strong> O modelo selecionado suporta análise direta de imagens locais (OCR e inferência visual ativas).
+            </div>
+          </div>
+
+          <button id="btnSaveSettings" class="btn btn-secondary">💾 Salvar Configurações</button>
+        </section>
+
+        <!-- Extraction Controls -->
+        <section class="card actions-card glass">
+          <div class="card-header">
+            <h3>⚡ Ações do Extrator</h3>
+          </div>
+          <div class="actions-buttons-grid">
+            <button id="btnDescribe" class="btn btn-blue btn-large" disabled>
+              <span class="btn-icon">🤖</span> Iniciar Extração de Metadados
+            </button>
+            <button id="btnCancel" class="btn btn-red btn-large" style="display: none;">
+              <span class="btn-icon">🛑</span> Parar Processamento
+            </button>
+            
+            <div class="divider"></div>
+
+            <button id="btnExport" class="btn btn-green btn-large" disabled>
+              <span class="btn-icon">📥</span> Exportar CSV (Archivematica)
+            </button>
+          </div>
+        </section>
+
+        <!-- Offline Guidelines Card -->
+        <section class="card guidelines-card glass">
+          <div class="card-header">
+            <h3>💡 Guia do Modo Offline</h3>
+          </div>
+          <ul class="guidelines-list">
+            <li><strong>OCR Local:</strong> Arquivos de imagem (PNG, JPG, WebP) passam por leitura OCR interna (Tesseract.js).</li>
+            <li><strong>Modelos recomendados:</strong> Para textos, utilize `llama3` ou `mistral`. Para imagens, utilize `llava` ou `llama3.2-vision`.</li>
+            <li><strong>Archivematica:</strong> Ao exportar, o arquivo `metadata.csv` será criado diretamente na pasta selecionada, mapeando caminhos no padrão `objects/`.</li>
+            <li><strong>Banco de Dados:</strong> O arquivo `metadata.json` gerado na sua pasta local contém todo o progresso do lote. Não o remova manualmente.</li>
+          </ul>
+        </section>
+
+      </aside>
+    </div>
+
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

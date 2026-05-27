@@ -1,14 +1,26 @@
 {
-  "name": "extratormetadados",
+  "name": "extratormetadadosweb",
   "version": "1.0.0",
-  "private": true,
+  "description": "Extrator de Metadados Dublin Core Local e Offline com Ollama",
+  "main": "server.js",
   "scripts": {
-    "deploy": "clasp push"
+    "start": "node server.js",
+    "dev": "node server.js"
   },
   "dependencies": {
-    "googleapis": "^144.0.0"
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "pdf-parse": "^1.1.1",
+    "tesseract.js": "^5.1.1"
   },
-  "devDependencies": {
-    "@google/clasp": "2.5.0"
-  }
+  "keywords": [
+    "dublin-core",
+    "ollama",
+    "archivematica",
+    "ocr",
+    "metadata",
+    "offline"
+  ],
+  "author": "TRE-PR / Carlos Ferian",
+  "license": "MIT"
 }
